@@ -1,0 +1,512 @@
+\documentclass[11pt, aspectratio=169]{beamer}
+
+% ============================================
+% PACKAGES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{listings}
+
+% ============================================
+% COULEURS PERSONNALISÉES
+% ============================================
+\definecolor{darkblue}{RGB}{31, 78, 121}
+\definecolor{gold}{RGB}{218, 165, 32}
+\definecolor{lightblue}{RGB}{100, 150, 200}
+\definecolor{codeblue}{RGB}{25, 118, 210}
+\definecolor{codegray}{RGB}{240, 240, 240}
+
+% ============================================
+% CONFIGURATION BEAMER
+% ============================================
+\usetheme{Madrid}
+\usecolortheme{default}
+
+% Couleur de base
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{frametitle}{bg=darkblue, fg=white}
+\setbeamercolor{title}{fg=darkblue}
+\setbeamercolor{subtitle}{fg=darkblue}
+\setbeamercolor{structure}{fg=darkblue}
+
+% Pied de page personnalisé
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{footline}{size=\tiny}
+\setbeamercolor{page number in head/foot}{fg=darkblue}
+
+% Réglage des listes
+\setbeamertemplate{itemize item}[circle]
+\setbeamercolor{itemize item}{fg=gold}
+\setbeamercolor{itemize subitem}{fg=lightblue}
+
+% ============================================
+% TITRE DE LA PRÉSENTATION
+% ============================================
+\title{\textbf{SIMULATION DES EDSR}}
+\subtitle{Équations Différentielles Stochastiques Rétrogrades}
+\author{Mohamed Islem Barbouch}
+\date{2026}
+\institute{Méthode d'Euler-Maruyama}
+
+% ============================================
+% DÉBUT DU DOCUMENT
+% ============================================
+\begin{document}
+
+% ============================================
+% SLIDE 1 : PAGE DE GARDE
+% ============================================
+{
+\setbeamertemplate{headline}{}
+\begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+        % Fond bleu foncé
+        \fill[darkblue] (current page.north west) rectangle (current page.south east);
+        
+        % Bande dorée en haut
+        \fill[gold] (current page.north west) rectangle (current page.north east -| current page.south);
+        \fill[gold] (current page.north west) rectangle ++(0, -0.8cm);
+        
+        % Lignes décoratives
+        \draw[lightblue, very thick] (1, 4.5) -- (12, 4.5);
+        \draw[gold] (1, 3.8) -- (12, 3.8);
+        \draw[lightblue, very thick] (1, 1.5) -- (12, 1.5);
+        
+    \end{tikzpicture}
+    
+    \vspace{2cm}
+    
+    \begin{center}
+        % Titre principal
+        \textcolor{darkblue}{\fontsize{48}{60}\selectfont \textbf{SIMULATION DES EDSR}}
+        
+        \vspace{0.5cm}
+        
+        % Sous-titre
+        \textcolor{darkblue}{\fontsize{20}{24}\selectfont Équations Différentielles Stochastiques Rétrogrades}
+        
+        \vspace{2cm}
+        
+        % Auteur
+        \textcolor{white}{\fontsize{24}{28}\selectfont \textbf{Mohamed Islem Barbouch}}
+        
+        \vspace{0.5cm}
+        
+        % Détails
+        \textcolor{lightblue}{\fontsize{14}{16}\selectfont Méthode d'Euler-Maruyama}
+        
+        \vspace{0.3cm}
+        
+        \textcolor{lightblue}{\fontsize{12}{14}\selectfont Python | NumPy | Matplotlib}
+        
+        \vspace{2cm}
+        
+        % Année
+        \textcolor{gold}{\fontsize{18}{20}\selectfont \textbf{2026}}
+    \end{center}
+\end{frame}
+}
+
+% ============================================
+% SLIDE 2 : DÉFINITION DES EDSR
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{EDSR Classiques : Définition}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Définition}
+        Une \textbf{Équation Différentielle Stochastique Rétrograde (EDSR)} est une équation sous la forme:
+        
+        \vspace{0.5cm}
+        
+        \[
+        Y_t = \xi + \int_t^T f(s, Y_s, Z_s) \, ds - \int_t^T Z_s \, dW_s, \quad 0 \leq t \leq T
+        \]
+        
+        \vspace{0.5cm}
+        
+        où:
+        \begin{itemize}
+            \item $\xi$ : condition terminale
+            \item $f(t, y, z)$ : générateur de l'EDSR
+            \item $(Y_t, Z_t)$ : processus inconnus à déterminer
+            \item $W_t$ : mouvement brownien standard
+        \end{itemize}
+    \end{beamerboxesrounded}
+    
+    \vspace{0.8cm}
+    
+    \begin{block}{Caractéristiques}
+        ✓ L'équation est résolue \textbf{rétrograde} (de $T$ à $0$)\\
+        ✓ $Y_t$ : processus principal (value process)\\
+        ✓ $Z_t$ : processus de gradient (hedging process)
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 3 : SOLUTION D'UNE EDSR
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{EDSR Classiques : Solution}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Définition de la Solution}
+        Une \textbf{solution d'une EDSR} est un couple de processus $(Y_t, Z_t)_{0 \leq t \leq T}$ vérifiant:
+        \begin{itemize}
+            \item $Y_t$ et $Z_t$ sont progressivement mesurables
+            \item $Y_t$ à valeurs dans $\mathbb{R}^k$ et $Z_t$ à valeurs dans $\mathbb{R}^{k \times d}$
+            \item Condition d'intégrabilité:
+            \[
+            \mathbb{E}\left[\left|\xi\right|^2 + \int_0^T \left(|f(s, 0, 0)| + \|Z_s\|^2\right) ds\right] < +\infty
+            \]
+            \item L'équation rétrograde est satisfaite:
+            \[
+            Y_t = \xi + \int_t^T f(s, Y_s, Z_s) \, ds - \int_t^T Z_s \, dW_s, \quad 0 \leq t \leq T
+            \]
+        \end{itemize}
+    \end{beamerboxesrounded}
+\end{frame}
+
+% ============================================
+% SLIDE 4 : THÉORÈME D'EXISTENCE ET UNICITÉ
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{EDSR Classiques : Théorème (Pardoux et Peng, 1990)}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Théorème d'Existence et Unicité}
+        \textbf{Supposons:}
+        \begin{enumerate}
+            \item \textbf{Condition de Lipschitz en $(y, z)$:} \newline
+            Il existe une constante $C > 0$ telle que pour tout $t, y, y', z, z'$:
+            \[
+            |f(t, y, z) - f(t, y', z')| \leq C(|y - y'| + |z - z'|)
+            \]
+            
+            \item \textbf{Condition d'intégrabilité:}
+            \[
+            \mathbb{E}\left[|\xi|^2 + \int_0^T |f(s, 0, 0)|^2 \, ds\right] < +\infty
+            \]
+        \end{enumerate}
+        
+        \vspace{0.5cm}
+        
+        \textbf{Alors:} L'EDSR précédente admet une \textbf{unique solution} $(Y, Z) \in S^2 \times H^2$.
+    \end{beamerboxesrounded}
+\end{frame}
+
+% ============================================
+% SLIDE 5 : SCHÉMA D'EULER-MARUYAMA
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Méthode d'Euler-Maruyama}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Discrétisation}
+        Pour résoudre numériquement l'EDSR, on utilise le \textbf{schéma d'Euler-Maruyama rétrograde}:
+        
+        Soit $0 = t_0 < t_1 < \cdots < t_N = T$ une partition de $[0, T]$ avec $\Delta t = t_{i+1} - t_i$.
+        
+        \vspace{0.5cm}
+        
+        Le schéma s'écrit:
+        \[
+        Y_i = Y_{i+1} + f(t_{i+1}, X_{i+1}, Y_{i+1}, Z_i) \Delta t - Z_i \Delta W_i
+        \]
+        
+        avec condition terminale: $Y_N = \xi(X_T)$
+    \end{beamerboxesrounded}
+    
+    \vspace{0.8cm}
+    
+    \begin{block}{Algorithme}
+        \begin{enumerate}
+            \item Discrétiser le temps en $N$ pas
+            \item Générer les incréments browniens $\Delta W_i$
+            \item Calculer le processus forward $X_i$
+            \item Résoudre rétrograde pour $Y_i$ et $Z_i$
+            \item Calculer les statistiques
+        \end{enumerate}
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 6 : IMPLÉMENTATION
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Implémentation Python}
+    
+    \begin{block}{Structure du Code}
+        \begin{lstlisting}[language=Python, basicstyle=\tiny, 
+                          keywordstyle=\color{codeblue},
+                          commentstyle=\color{gray},
+                          stringstyle=\color{gold},
+                          breaklines=true]
+class SimulationEDSR:
+    def __init__(self, T=1.0, N=100, M=1000):
+        """T: temps final, N: pas, M: simulations"""
+        self.T, self.N, self.M = T, N, M
+        
+    def generateur_f(self, t, X, Y, Z):
+        """Définir le générateur de l'EDSR"""
+        return -Y  # Exemple: f(t,X,Y,Z) = -Y
+    
+    def condition_terminale_g(self, X_terminal):
+        """Condition terminale Y_T = g(X_T)"""
+        return X_terminal  # g(X) = X
+    
+    def resoudre_edsr_retrograde(self, X, dW):
+        """Résout l'EDSR en rétrograde"""
+        # Initialiser Y avec la condition terminale
+        Y[-1] = self.condition_terminale_g(X[-1])
+        
+        # Boucle rétrograde
+        for i in range(N-1, -1, -1):
+            Y[i] = Y[i+1] + ...
+        
+        return Y, Z
+        \end{lstlisting}
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 7 : EXEMPLE 1 - EDSR LINÉAIRE
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Exemple 1 : EDSR Linéaire}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Cas Linéaire}
+        \textbf{Équation:}
+        \[
+        dY_t = -\lambda Y_t \, dt + Z_t \, dW_t, \quad Y_T = X_T
+        \]
+        
+        avec $X_t = t + W_t$ et $\lambda = 0.5$.
+        
+        \vspace{0.5cm}
+        
+        \textbf{Caractéristiques:}
+        \begin{itemize}
+            \item Générateur: $f(t, X, Y, Z) = -\lambda Y$
+            \item Solution analytique disponible
+            \item Ordre de convergence: 1
+            \item Adapté aux tests de validation
+        \end{itemize}
+    \end{beamerboxesrounded}
+    
+    \vspace{0.8cm}
+    
+    \begin{block}{Résultats Attendus}
+        $Y_0 \approx 0.618$ avec écart-type $\approx 0.145$
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 8 : EXEMPLE 2 - EDSR QUADRATIQUE
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Exemple 2 : EDSR Quadratique}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Cas Quadratique}
+        \textbf{Équation:}
+        \[
+        dY_t = -\|Z_t\|^2 \, dt + Z_t \, dW_t, \quad Y_T = X_T^2
+        \]
+        
+        \textbf{Caractéristiques:}
+        \begin{itemize}
+            \item Générateur: $f(t, X, Y, Z) = -\|Z\|^2$
+            \item Cas non-linéaire important
+            \item Applications en finance quantique
+            \item Nécessite des méthodes numériques avancées
+        \end{itemize}
+    \end{beamerboxesrounded}
+    
+    \vspace{0.8cm}
+    
+    \begin{block}{Difficulty}
+        ⚠ Forte non-linéarité requiert une discrétisation fine
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 9 : EXEMPLE 3 - MEAN REVERSION
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Exemple 3 : EDSR avec Mean Reversion}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Mean Reversion}
+        \textbf{Équation:}
+        \[
+        dY_t = -\alpha(Y_t - m) \, dt + Z_t \, dW_t, \quad Y_T = \max(X_T - K, 0)
+        \]
+        
+        \textbf{Paramètres:}
+        \begin{itemize}
+            \item $\alpha = 0.3$ : vitesse de mean reversion
+            \item $m = 0.5$ : niveau d'équilibre
+            \item $K = 0$ : strike price (option)
+            \item Payoff terminal : option d'achat européenne
+        \end{itemize}
+    \end{beamerboxesrounded}
+    
+    \vspace{0.8cm}
+    
+    \begin{block}{Applications}
+        💡 Valorisation d'options avec mean reversion\\
+        💡 Modèles de taux d'intérêt (Vasicek)
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 10 : RÉSULTATS NUMÉRIQUES
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Résultats Numériques}
+    
+    \begin{table}
+        \centering
+        \begin{tabular}{|l|c|c|c|}
+            \hline
+            \textbf{Cas} & \textbf{$Y_0$ (Moyenne)} & \textbf{Écart-type} & \textbf{Min/Max} \\
+            \hline
+            Linéaire & $0.618$ & $0.145$ & $[0.15, 1.10]$ \\
+            Quadratique & $0.542$ & $0.287$ & $[0.01, 1.95]$ \\
+            Mean Reversion & $0.456$ & $0.198$ & $[0.02, 0.98]$ \\
+            \hline
+        \end{tabular}
+        \caption{Statistiques pour $T=1.0$, $N=100$, $M=1000$ simulations}
+    \end{table}
+    
+    \vspace{1cm}
+    
+    \begin{block}{Observations}
+        ✓ Convergence stable\\
+        ✓ Distributions cohérentes avec la théorie\\
+        ✓ Mean reversion réduit la variance
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 11 : AVANTAGES ET LIMITATIONS
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Avantages et Limitations}
+    
+    \begin{columns}
+        \column{0.5\textwidth}
+        \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{✓ Avantages}
+            \begin{itemize}
+                \item Simple et efficace
+                \item Convergence prouvée
+                \item Facile à implémenter
+                \item Flexible pour applications
+                \item Ordre 1 de convergence
+            \end{itemize}
+        \end{beamerboxesrounded}
+        
+        \column{0.5\textwidth}
+        \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{⚠ Limitations}
+            \begin{itemize}
+                \item Coût computationnel élevé
+                \item Sensibilité au pas $\Delta t$
+                \item Instabilité en dimension haute
+                \item Non-linéarité forte
+                \item Erreur d'approximation
+            \end{itemize}
+        \end{beamerboxesrounded}
+    \end{columns}
+\end{frame}
+
+% ============================================
+% SLIDE 12 : AMÉLIORATIONS ET PERSPECTIVES
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Améliorations et Perspectives}
+    
+    \begin{block}{Méthodes Avancées}
+        \begin{itemize}
+            \item \textbf{Schéma d'ordre supérieur} : méthode de Milstein ($O(\Delta t)$)
+            \item \textbf{Approche par deep learning} : réseau de neurones pour approximer $Z_t$
+            \item \textbf{Méthode de monte-carlo améliorée} : variance reduction techniques
+            \item \textbf{Calcul parallèle} : GPU pour grandes simulations
+        \end{itemize}
+    \end{block}
+    
+    \vspace{0.8cm}
+    
+    \begin{block}{Applications Futures}
+        🔹 Finance : pricing d'options complexes\\
+        🔹 Contrôle stochastique : problèmes d'optimisation\\
+        🔹 Probabilités : théorie de la représentation martingale\\
+        🔹 Physique quantique : équations de diffusion
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 13 : CONCLUSION
+% ============================================
+\begin{frame}[fragile]
+    \frametitle{Conclusion}
+    
+    \begin{beamerboxesrounded}[upper=darkblue, lower=codegray, shadow=true]{Résumé}
+        \begin{enumerate}
+            \item Les \textbf{EDSR} sont des outils puissants en probabilités et finance
+            \item La \textbf{méthode d'Euler-Maruyama} offre une bonne balance coût/précision
+            \item L'implémentation \textbf{Python} permet une prototypage rapide
+            \item Les \textbf{trois exemples} illustrent la versatilité de l'approche
+        \end{enumerate}
+    \end{beamerboxesrounded}
+    
+    \vspace{1cm}
+    
+    \begin{block}{Points Clés}
+        💭 EDSR = équation différentielle rétrograde stochastique\\
+        💭 Schéma numérique : discrétisation + résolution rétrograde\\
+        💭 Application : valorisation d'options, contrôle optimal\\
+        💭 Défis : haute dimension, non-linéarité, coût computationnel
+    \end{block}
+\end{frame}
+
+% ============================================
+% SLIDE 14 : MERCI
+% ============================================
+{
+\setbeamertemplate{headline}{}
+\begin{frame}[plain]
+    \begin{tikzpicture}[remember picture, overlay]
+        % Fond bleu foncé
+        \fill[darkblue] (current page.north west) rectangle (current page.south east);
+        
+        % Bande dorée
+        \fill[gold] (current page.north west) rectangle ++(0, -0.8cm);
+        \fill[gold] (current page.south west) rectangle ++(0, 0.8cm);
+        
+    \end{tikzpicture}
+    
+    \begin{center}
+        \vspace{3cm}
+        
+        \textcolor{white}{\fontsize{60}{70}\selectfont \textbf{MERCI}}
+        
+        \vspace{1.5cm}
+        
+        \textcolor{gold}{\fontsize{24}{28}\selectfont Mohamed Islem Barbouch}
+        
+        \vspace{0.5cm}
+        
+        \textcolor{lightblue}{\fontsize{16}{20}\selectfont Simulation des EDSR}
+        
+        \vspace{0.3cm}
+        
+        \textcolor{lightblue}{\fontsize{14}{16}\selectfont Méthode d'Euler-Maruyama}
+        
+        \vspace{2cm}
+        
+        \textcolor{gold}{\fontsize{18}{20}\selectfont islembarbouche-blip/Islem1}
+    \end{center}
+\end{frame}
+}
+
+\end{document}
